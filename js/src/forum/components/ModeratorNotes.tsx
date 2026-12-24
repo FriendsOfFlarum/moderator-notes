@@ -29,6 +29,7 @@ export default class ModeratorNotes extends Component<ModeratorNotesAttrs> {
   areMoreResults: boolean = false;
   filterByAuthor: boolean = false;
   loadError: unknown = null;
+  latestRequest: number = 0;
 
   oninit(vnode: Mithril.Vnode<ModeratorNotesAttrs>) {
     super.oninit(vnode);
@@ -167,6 +168,8 @@ export default class ModeratorNotes extends Component<ModeratorNotesAttrs> {
   }
 
   async loadResults(offset = 0, keepOnError = true) {
+    const request = ++this.latestRequest;
+
     this.loading = true;
     this.loadError = null;
 
@@ -185,9 +188,14 @@ export default class ModeratorNotes extends Component<ModeratorNotesAttrs> {
         sort: this.sortmap()[this.sort],
       });
 
+      // The filter or sort order changed while this request was running.
+      if (request !== this.latestRequest) return;
+
       this.notes = offset === 0 ? results : this.notes.concat(results);
       this.areMoreResults = this.moreResults(results);
     } catch (error) {
+      if (request !== this.latestRequest) return;
+
       this.loadError = error;
 
       if (!keepOnError) {
