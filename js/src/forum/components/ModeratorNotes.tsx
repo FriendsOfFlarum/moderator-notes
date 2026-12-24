@@ -146,7 +146,7 @@ export default class ModeratorNotes extends Component<ModeratorNotesAttrs> {
         state={this.filterByAuthor}
         onchange={(value: boolean) => {
           this.filterByAuthor = value;
-          this.loadResults();
+          this.loadResults(0, false);
         }}
       >
         {app.translator.trans('fof-moderator-notes.forum.moderatorNotes.filter_by_me')}
@@ -159,14 +159,14 @@ export default class ModeratorNotes extends Component<ModeratorNotesAttrs> {
 
   setSort(sort: string) {
     this.sort = sort;
-    this.loadResults();
+    this.loadResults(0, false);
   }
 
   errorMessage(): Mithril.Children {
     return (this.loadError instanceof RequestError && this.loadError.alert?.content) || app.translator.trans('core.lib.error.generic_message');
   }
 
-  async loadResults(offset = 0) {
+  async loadResults(offset = 0, keepOnError = true) {
     this.loading = true;
     this.loadError = null;
 
@@ -189,6 +189,11 @@ export default class ModeratorNotes extends Component<ModeratorNotesAttrs> {
       this.areMoreResults = this.moreResults(results);
     } catch (error) {
       this.loadError = error;
+
+      if (!keepOnError) {
+        this.notes = [];
+        this.areMoreResults = false;
+      }
     }
 
     this.loading = false;
