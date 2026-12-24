@@ -13,6 +13,7 @@ import Dropdown from 'flarum/common/components/Dropdown';
 import Placeholder from 'flarum/common/components/Placeholder';
 import { ApiResponsePlural } from 'flarum/common/Store';
 import Switch from 'flarum/common/components/Switch';
+import RequestError from 'flarum/common/utils/RequestError';
 
 export interface ModeratorNotesAttrs extends ComponentAttrs {
   user: User;
@@ -27,6 +28,7 @@ export default class ModeratorNotes extends Component<ModeratorNotesAttrs> {
   sort: string = 'newest';
   areMoreResults: boolean = false;
   filterByAuthor: boolean = false;
+  loadError: unknown = null;
 
   oninit(vnode: Mithril.Vnode<ModeratorNotesAttrs>) {
     super.oninit(vnode);
@@ -54,7 +56,9 @@ export default class ModeratorNotes extends Component<ModeratorNotesAttrs> {
     }
 
     let content;
-    if (!this.loading && this.notes.length === 0) {
+    if (this.loadError && this.notes.length === 0) {
+      content = <Placeholder text={this.errorMessage()} />;
+    } else if (!this.loading && this.notes.length === 0) {
       content = <Placeholder text={app.translator.trans('fof-moderator-notes.forum.moderatorNotes.noNotes')} />;
     } else {
       content = (
@@ -158,8 +162,13 @@ export default class ModeratorNotes extends Component<ModeratorNotesAttrs> {
     this.loadResults();
   }
 
+  errorMessage(): Mithril.Children {
+    return (this.loadError instanceof RequestError && this.loadError.alert?.content) || app.translator.trans('core.lib.error.generic_message');
+  }
+
   async loadResults(offset = 0) {
     this.loading = true;
+    this.loadError = null;
 
     const filters: any = {
       subject: this.user.id() as string,
@@ -169,16 +178,20 @@ export default class ModeratorNotes extends Component<ModeratorNotesAttrs> {
       filters.author = app.session.user.id();
     }
 
-    const results = await app.store.find<ModeratorNote[]>('moderatorNote', {
-      filter: filters,
-      page: { offset, limit: this.loadLimit },
-      sort: this.sortmap()[this.sort],
-    });
+    try {
+      const results = await app.store.find<ModeratorNote[]>('moderatorNote', {
+        filter: filters,
+        page: { offset, limit: this.loadLimit },
+        sort: this.sortmap()[this.sort],
+      });
 
-    this.notes = offset === 0 ? results : this.notes.concat(results);
+      this.notes = offset === 0 ? results : this.notes.concat(results);
+      this.areMoreResults = this.moreResults(results);
+    } catch (error) {
+      this.loadError = error;
+    }
 
     this.loading = false;
-    this.areMoreResults = this.moreResults(results);
     m.redraw();
   }
 
