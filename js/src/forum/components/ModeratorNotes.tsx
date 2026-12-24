@@ -13,6 +13,7 @@ import Dropdown from 'flarum/common/components/Dropdown';
 import Placeholder from 'flarum/common/components/Placeholder';
 import { ApiResponsePlural } from 'flarum/common/Store';
 import Switch from 'flarum/common/components/Switch';
+import RequestError from 'flarum/common/utils/RequestError';
 
 export interface ModeratorNotesAttrs extends ComponentAttrs {
   user: User;
@@ -27,6 +28,8 @@ export default class ModeratorNotes extends Component<ModeratorNotesAttrs> {
   sort: string = 'newest';
   areMoreResults: boolean = false;
   filterByAuthor: boolean = false;
+  loadError: unknown = null;
+  latestRequest: number = 0;
 
   oninit(vnode: Mithril.Vnode<ModeratorNotesAttrs>) {
     super.oninit(vnode);
@@ -54,7 +57,9 @@ export default class ModeratorNotes extends Component<ModeratorNotesAttrs> {
     }
 
     let content;
-    if (!this.loading && this.notes.length === 0) {
+    if (this.loadError && this.notes.length === 0) {
+      content = <Placeholder text={this.errorMessage()} />;
+    } else if (!this.loading && this.notes.length === 0) {
       content = <Placeholder text={app.translator.trans('fof-moderator-notes.forum.moderatorNotes.noNotes')} />;
     } else {
       content = (
@@ -142,7 +147,7 @@ export default class ModeratorNotes extends Component<ModeratorNotesAttrs> {
         state={this.filterByAuthor}
         onchange={(value: boolean) => {
           this.filterByAuthor = value;
-          this.loadResults();
+          this.loadResults(0, false);
         }}
       >
         {app.translator.trans('fof-moderator-notes.forum.moderatorNotes.filter_by_me')}
@@ -155,11 +160,18 @@ export default class ModeratorNotes extends Component<ModeratorNotesAttrs> {
 
   setSort(sort: string) {
     this.sort = sort;
-    this.loadResults();
+    this.loadResults(0, false);
   }
 
-  async loadResults(offset = 0) {
+  errorMessage(): Mithril.Children {
+    return (this.loadError instanceof RequestError && this.loadError.alert?.content) || app.translator.trans('core.lib.error.generic_message');
+  }
+
+  async loadResults(offset = 0, keepOnError = true) {
+    const request = ++this.latestRequest;
+
     this.loading = true;
+    this.loadError = null;
 
     const filters: any = {
       subject: this.user.id() as string,
@@ -169,16 +181,30 @@ export default class ModeratorNotes extends Component<ModeratorNotesAttrs> {
       filters.author = app.session.user.id();
     }
 
-    const results = await app.store.find<ModeratorNote[]>('moderatorNote', {
-      filter: filters,
-      page: { offset, limit: this.loadLimit },
-      sort: this.sortmap()[this.sort],
-    });
+    try {
+      const results = await app.store.find<ModeratorNote[]>('moderatorNote', {
+        filter: filters,
+        page: { offset, limit: this.loadLimit },
+        sort: this.sortmap()[this.sort],
+      });
 
-    this.notes = offset === 0 ? results : this.notes.concat(results);
+      // The filter or sort order changed while this request was running.
+      if (request !== this.latestRequest) return;
+
+      this.notes = offset === 0 ? results : this.notes.concat(results);
+      this.areMoreResults = this.moreResults(results);
+    } catch (error) {
+      if (request !== this.latestRequest) return;
+
+      this.loadError = error;
+
+      if (!keepOnError) {
+        this.notes = [];
+        this.areMoreResults = false;
+      }
+    }
 
     this.loading = false;
-    this.areMoreResults = this.moreResults(results);
     m.redraw();
   }
 
