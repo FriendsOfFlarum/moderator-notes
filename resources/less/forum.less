@@ -29,7 +29,9 @@
 }
 
 .ModeratorNotesListItem {
+    position: relative;
     margin-bottom: 26px;
+    overflow-wrap: anywhere;
 
     .tooltip .tooltip-inner {
         max-width: none;
@@ -94,9 +96,28 @@
     }
 }
 
+.ModeratorNotesListItem-controls {
+    position: absolute;
+    right: 5px;
+    top: 5px;
+    z-index: 1;
+
+    &.open {
+        z-index: 3;
+    }
+
+    .Dropdown-toggle {
+        display: block;
+    }
+
+    .Dropdown-menu {
+        right: 0;
+        left: auto;
+    }
+}
+
 @media @tablet-up {
     .ModeratorNotesListItem {
-        position: relative;
         margin-right: -15px;
         padding-right: 25px;
         padding-left: 15px;
@@ -110,38 +131,19 @@
         &:hover {
             background: var(--control-bg-shaded);
         }
-
-        &:hover .ModeratorNotesListItem-controls,
-        .ModeratorNotesListItem-controls.open {
-            opacity: 1;
-        }
-
-        .ModeratorNotesListItem-controls.open {
-            z-index: 3;
-        }
-    }
-
-    .ModeratorNotesListItem-controls {
-        position: absolute;
-        right: 5px;
-        top: 5px;
-        z-index: 1;
-        opacity: 0;
-        transition: opacity 0.2s;
-
-        .Dropdown-toggle {
-            display: block;
-        }
-
-        .Dropdown-menu {
-            right: 0;
-            left: auto;
-        }
     }
 }
 
 .ModeratorNotesCreateModal {
+    .Form-group > div {
+        width: 100%;
+    }
+
     textarea {
         resize: vertical;
+    }
+
+    .Form-controls {
+        justify-content: flex-end;
     }
 }

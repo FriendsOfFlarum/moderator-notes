@@ -35,25 +35,32 @@ export default class ModeratorNotesCreate extends FormModal<ModeratorNotesCreate
 
   content() {
     return (
-      <div className="Modal-body">
-        <Form className="Form--centered">
-          <div className="Form-group">
-            <div>
-              <label>
-                {app.translator.trans('fof-moderator-notes.forum.moderatorNotes.input_heading', {
-                  username: username(this.user),
-                })}
-                <textarea className="FormControl" value={this.noteContent()} oninput={withAttr('value', this.noteContent)} rows="6" />
-              </label>
+      <>
+        <div className="Modal-body">
+          <Form className="Form--centered">
+            <div className="Form-group">
+              <div>
+                <label>
+                  {app.translator.trans('fof-moderator-notes.forum.moderatorNotes.input_heading', {
+                    username: username(this.user),
+                  })}
+                  <textarea className="FormControl" value={this.noteContent()} oninput={withAttr('value', this.noteContent)} rows="6" />
+                </label>
+              </div>
             </div>
-          </div>
-          <div className="Form-group">
-            <Button className="Button Button--primary Button--block" type="submit" loading={this.loading}>
+          </Form>
+        </div>
+        <div className="Modal-footer">
+          <div className="Form-group Form-controls">
+            <Button className="Button" onclick={() => this.hide()}>
+              {app.translator.trans('fof-moderator-notes.forum.moderatorNotes.cancel_button')}
+            </Button>
+            <Button className="Button Button--primary" type="submit" loading={this.loading}>
               {app.translator.trans('fof-moderator-notes.forum.moderatorNotes.submit_button')}
             </Button>
           </div>
-        </Form>
-      </div>
+        </div>
+      </>
     );
   }
 
