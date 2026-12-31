@@ -27,7 +27,7 @@ export default class NoteListItem extends Component<NoteListItemAttrs> {
 
     return (
       <div className="ModeratorNotesListItem">
-        {actions.length &&
+        {!!actions.length &&
           Dropdown.component(
             {
               icon: 'fas fa-ellipsis-v',
